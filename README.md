@@ -59,6 +59,12 @@ Add the webhook URL and token to your Setup Manager configuration plist. See
 Cloudflare Access is optional. It protects people viewing the dashboard, but it
 does not replace the required `WEBHOOK_TOKEN` for Setup Manager webhooks.
 
+## Dashboard Views
+
+The dashboard opens in the **Active** view. Use **Disabled** for test, demo, or
+noise enrollments that you want to hide from the main operational dashboard.
+Disabled rows stay stored in D1 and can be enabled again later.
+
 ## Upgrading
 
 When the dashboard shows that an update is available, update the Git repository

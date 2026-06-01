@@ -76,10 +76,10 @@ curl https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/config
 You may see something like:
 
 ```json
-{"version":"1.2.1","latestVersion":"1.2.2","updateAvailable":true}
+{"version":"1.2.4","latestVersion":"1.2.5","updateAvailable":true}
 ```
 
-That means the live Worker is running `1.2.1`, and `1.2.2` is available.
+That means the live Worker is running `1.2.4`, and `1.2.5` is available.
 
 ## Back Up Your D1 Database
 
@@ -151,6 +151,10 @@ npm install @motionbug/setupmanagerhud-core@latest
 npm run build
 ```
 
+`npm run build` runs the sync step. Sync removes and regenerates `public/` and
+`migrations/` from the installed core package, which prevents old hashed
+dashboard bundles from being left behind after an upgrade.
+
 The important files are:
 
 - `package.json`
@@ -204,7 +208,7 @@ curl https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/config
 After a successful upgrade, `version` and `latestVersion` should match:
 
 ```json
-{"version":"1.2.2","latestVersion":"1.2.2","updateAvailable":false}
+{"version":"1.2.5","latestVersion":"1.2.5","updateAvailable":false}
 ```
 
 If your browser still shows the old version, hard refresh the dashboard page.

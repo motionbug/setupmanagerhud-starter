@@ -288,3 +288,29 @@ Example:
 ```bash
 curl "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/events?eventType=failed&timeRange=week&limit=50"
 ```
+
+### Dashboard Record Visibility
+
+The dashboard uses record visibility endpoints for the Active and Disabled
+views:
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/records` | Return active records |
+| `GET /api/records?state=hidden` | Return disabled records |
+| `POST /api/records/visibility` | Hide or show a record |
+
+Visibility changes use a JSON body:
+
+```json
+{"eventId":"paste-event-id-here","hidden":true}
+```
+
+Set `hidden` to `true` to move a row out of Active, or `false` to enable it
+again. Disabled records stay stored in D1; they are hidden from the Active
+record list, not deleted.
+
+Do not build new dashboard behavior around old URL shapes such as
+`/api/events/:id/archive` or `/api/events/:id/disabled`. Those routes caused
+content blockers to treat dashboard actions like tracking/event-collection
+requests and should not be reintroduced.

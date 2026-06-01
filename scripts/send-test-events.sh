@@ -19,8 +19,8 @@ Optional environment variables:
   DRY_RUN                Default: 0. Set to 1 to validate without posting.
 
 Example:
-  WORKER_URL=https://jamfnationlive2026.motionbug.workers.dev \
-  WEBHOOK_TOKEN=jamfnationlive2026 \
+  WORKER_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev \
+  WEBHOOK_TOKEN=your-token-here \
   scripts/send-test-events.sh
 
 CSV columns:

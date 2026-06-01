@@ -40,8 +40,12 @@ https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev
    curl -X POST https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/webhook \
      -H "Authorization: Bearer your-token-here" \
      -H "Content-Type: application/json" \
-     -d '{"name":"Test","event":"com.jamf.setupmanager.started","timestamp":"2025-01-01T00:00:00Z","started":"2025-01-01T00:00:00Z","modelName":"Test Mac","modelIdentifier":"Mac15,3","macOSBuild":"24A335","macOSVersion":"15.0","serialNumber":"TEST001","setupManagerVersion":"2.0.0"}'
+     -d '{"name":"Started","event":"com.jamf.setupmanager.started","timestamp":"2025-01-01T00:00:00Z","started":"2025-01-01T00:00:00Z","modelName":"Test Mac","modelIdentifier":"Mac15,3","macOSBuild":"24A335","macOSVersion":"15.0","serialNumber":"TEST001","setupManagerVersion":"2.0.0"}'
    ```
+
+Setup Manager sends the token as a raw `Authorization: <token>` header. Curl
+examples use `Authorization: Bearer <token>` because the Worker accepts both
+forms for manual testing.
 
 See [Security](security.md) for complete webhook token setup.
 
@@ -71,7 +75,7 @@ Test:
 curl -X POST https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/webhook \
   -H "Authorization: Bearer your-token-here" \
   -H "Content-Type: application/json" \
-  -d '{"name":"Test","event":"com.jamf.setupmanager.started",...}'
+  -d '{"name":"Started","event":"com.jamf.setupmanager.started","timestamp":"2025-01-01T00:00:00Z","started":"2025-01-01T00:00:00Z","modelName":"Test Mac","modelIdentifier":"Mac15,3","macOSBuild":"24A335","macOSVersion":"15.0","serialNumber":"TEST001","setupManagerVersion":"2.0.0"}'
 # Should return 200, not 403
 ```
 
@@ -361,6 +365,38 @@ See [Security - Cloudflare Access](security.md#cloudflare-access-optional-dashbo
 
 ---
 
+### Disable or Enable fails
+
+**Problem:** Clicking **Disable** or **Enable** shows an error toast, or the
+browser console reports that a dashboard request was blocked.
+
+**Cause:** Older dashboard bundles used blocker-sensitive URLs such as
+`/api/events/.../archive` or `/api/events/.../disabled`. Core `1.2.5` moved
+dashboard visibility changes to neutral records endpoints.
+
+**Solution:**
+
+1. Confirm the live Worker is running `1.2.5` or newer:
+   ```bash
+   curl https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/config
+   ```
+
+2. Hard refresh the dashboard:
+   - Chrome, Edge, or Firefox on Mac: **Command-Shift-R**
+   - Safari: **Option-Command-R**, or use **Develop -> Empty Caches**
+
+3. If the browser console still shows `/api/events/.../archive` or
+   `/api/events/.../disabled`, the browser is using an old cached dashboard
+   bundle. Clear site data for the Worker domain and reload.
+
+4. If `/api/config` still reports an older version, finish the upgrade and wait
+   for Cloudflare to deploy the pushed commit. See [Upgrading](upgrading.md).
+
+Disabled rows are hidden from the Active record list; they are not deleted from
+D1 and can be enabled again from the Disabled view.
+
+---
+
 ### Need sample data for testing
 
 Use the CSV-based test sender from the repository root:
@@ -373,11 +409,17 @@ scripts/send-test-events.sh
 
 The sample device CSV is [examples/test-devices.csv](../examples/test-devices.csv).
 You can edit serial numbers, macOS versions, hardware models, and computer
-names before running the script.
+names before running the script. Its columns are:
+
+```csv
+serial,macos_version,model_name,model_identifier,computer_name
+```
 
 The sample application CSV is
 [examples/test-applications.csv](../examples/test-applications.csv). Edit it to
-change the application names used as enrollment actions.
+change the application names used as enrollment actions. It is a simple `name`
+column. The default apps are Microsoft Outlook, Google Chrome, Microsoft Teams,
+Zoom, SAP Privileges, Jamf Trust, and Jamf Protect.
 
 To validate the CSV files and event count without posting data:
 
@@ -387,6 +429,10 @@ WORKER_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev \
 WEBHOOK_TOKEN=your-token-here \
 scripts/send-test-events.sh
 ```
+
+Useful options include `DAYS`, `ENROLLMENTS_PER_DEVICE`, `FAILURE_RATE`, and
+`FAILED_APPLICATION`. Failed enrollments mark only `FAILED_APPLICATION` as
+failed and use slow network throughput.
 
 ---
 

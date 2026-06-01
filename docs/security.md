@@ -1,10 +1,10 @@
 # Security
 
 > [!WARNING]
-> **Webhook tokens are required for production deployments.**
+> **Webhook tokens are required for every usable deployment.**
 > Without a token, anyone who discovers your Worker URL can POST fake enrollment events to your dashboard.
 
-## Webhook Token Setup (Required for Production)
+## Webhook Token Setup (Required)
 
 You must configure **both sides** for webhook authentication to work:
 1. **Worker Side:** Set `WEBHOOK_TOKEN` as a Cloudflare Worker secret
@@ -84,11 +84,15 @@ Test your configuration with curl:
 curl -X POST https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/webhook \
   -H "Authorization: Bearer your-token-here" \
   -H "Content-Type: application/json" \
-  -d '{"name":"Test","event":"com.jamf.setupmanager.started","timestamp":"2025-01-01T00:00:00Z","started":"2025-01-01T00:00:00Z","modelName":"Test Mac","modelIdentifier":"Mac15,3","macOSBuild":"24A335","macOSVersion":"15.0","serialNumber":"TEST001","setupManagerVersion":"2.0.0"}'
+  -d '{"name":"Started","event":"com.jamf.setupmanager.started","timestamp":"2025-01-01T00:00:00Z","started":"2025-01-01T00:00:00Z","modelName":"Test Mac","modelIdentifier":"Mac15,3","macOSBuild":"24A335","macOSVersion":"15.0","serialNumber":"TEST001","setupManagerVersion":"2.0.0"}'
 ```
 
 - **200 OK** = Token matches, webhook accepted
 - **401 Unauthorized** = Token mismatch or missing
+
+Setup Manager sends the token as a raw `Authorization: <token>` header. The
+curl examples use `Authorization: Bearer <token>` because the Worker accepts
+both forms for easier manual testing.
 
 > **Note:** Setup Manager also supports Basic Auth (`username` + `password` keys instead of `token`), but this Worker validates the `token` key through the `Authorization` header. Use the `token` key for compatibility.
 

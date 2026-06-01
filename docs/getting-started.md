@@ -119,6 +119,10 @@ curl -X POST https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/webhook \
 - `401 Unauthorized` means the token is missing or does not match.
 - `503 Service Unavailable` usually means D1 is missing, unbound, or not migrated.
 
+Setup Manager sends the token as a raw `Authorization: <token>` header. The
+curl example uses `Authorization: Bearer <token>` because the Worker accepts
+both forms for easier manual testing.
+
 Refresh the dashboard and confirm the test event appears.
 
 For a larger demo dataset, use the included CSV-based test sender:
@@ -130,11 +134,17 @@ scripts/send-test-events.sh
 ```
 
 Edit [examples/test-devices.csv](../examples/test-devices.csv) for computers.
-It includes sample Mac serials, macOS versions, hardware models, and computer
-names.
+It uses these columns:
+
+```csv
+serial,macos_version,model_name,model_identifier,computer_name
+```
+
+The sample file includes Mac serials, macOS versions, hardware models, model
+identifiers, and computer names.
 
 Edit [examples/test-applications.csv](../examples/test-applications.csv) for
-application names. The default list is:
+application names. It is a simple `name` column. The default list is:
 
 ```csv
 name
@@ -149,7 +159,19 @@ Jamf Protect
 
 The script sends started and finished events across the last 7 days. By
 default, failed enrollments fail `Microsoft Outlook` only when network
-throughput is slow. To change the failed app, set `FAILED_APPLICATION`:
+throughput is slow.
+
+Useful options:
+
+| Variable | Purpose | Default |
+|----------|---------|---------|
+| `DRY_RUN` | Validate CSV files and event count without posting | `0` |
+| `DAYS` | Spread generated events across this many days | `7` |
+| `ENROLLMENTS_PER_DEVICE` | Number of enrollments to create per device | `7` |
+| `FAILURE_RATE` | Approximate percent of enrollments to fail | `5` |
+| `FAILED_APPLICATION` | Application marked failed when an enrollment fails | `Microsoft Outlook` |
+
+To change the failed app, set `FAILED_APPLICATION`:
 
 ```bash
 FAILED_APPLICATION="Zoom" \
@@ -167,7 +189,22 @@ WEBHOOK_TOKEN=your-token-here \
 scripts/send-test-events.sh
 ```
 
-## 7. Optional: Protect Dashboard Viewing
+## 7. Manage Test Enrollments
+
+The dashboard has two record views:
+
+- **Active** is the normal working view for live enrollment monitoring.
+- **Disabled** shows enrollments you intentionally hid from Active.
+
+If you ran a curl test or the CSV demo sender and want to clear that noise
+before watching real Setup Manager enrollments, click **Disable** on those test
+rows. Disabled enrollments are not deleted; they remain stored in D1 for
+history and can be enabled again from the Disabled view.
+
+Disabled rows are hidden from the Active record list. Aggregate dashboard
+totals may still include stored history.
+
+## 8. Optional: Protect Dashboard Viewing
 
 The dashboard can be public or protected with Cloudflare Access.
 
