@@ -2,6 +2,19 @@
 
 Real-time webhook dashboard for [Setup Manager](https://github.com/jamf/setup-manager).
 
+> [!WARNING]
+> **Version 2.0.0 requires authentication.** The dashboard, API and WebSocket
+> return `503` until Cloudflare Access is configured (`CF_ACCESS_AUD` and
+> `CF_ACCESS_TEAM_DOMAIN`). Webhooks keep working.
+>
+> **Upgrading from 1.x?** Set up Cloudflare Access *before* you run
+> `npm run upgrade`. See [Upgrading to 2.0.0](docs/upgrading.md#upgrading-to-200).
+
+**Turn on authentication as part of setup, not afterwards.** Public Worker URLs
+get found and probed by internet-wide scanners, including automated and
+AI-driven tools. The dashboard shows enrollment data (serial numbers, models,
+macOS versions), so it should never be reachable without signing in.
+
 ## Quick Start
 
 [![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/motionbug/setupmanagerhud-starter)
@@ -42,7 +55,21 @@ Dashboard URL: https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev
 Webhook URL:   https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/webhook
 ```
 
-Then check health:
+### 4. Turn On Cloudflare Access
+
+Until you do this step, the dashboard returns `503 Dashboard access is not
+configured`. That's expected: the Worker refuses to serve data without
+authentication.
+
+1. In Cloudflare Zero Trust, create an Access application for your Worker URL.
+2. Add a **bypass** policy for the `/webhook` path so Setup Manager can still
+   post events.
+3. Set `CF_ACCESS_AUD` and `CF_ACCESS_TEAM_DOMAIN` on the Worker, then redeploy.
+
+See [Getting Started, step 4](docs/getting-started.md#4-configure-cloudflare-access)
+for the detailed steps.
+
+Then sign in and check health:
 
 ```text
 https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/health
@@ -50,16 +77,14 @@ https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/health
 
 The dashboard is ready when D1 and Durable Objects both show connected.
 
-### 4. Configure Setup Manager
+### 5. Configure Setup Manager
 
 Add the webhook URL and token to your Setup Manager configuration plist. See
 [Getting Started](docs/getting-started.md) for the full setup flow and
 [Security](docs/security.md) for the complete plist example.
 
-Cloudflare Access is required to protect people viewing the dashboard. The
-Worker fails closed: if `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN` is unset,
-dashboard routes return 503. Cloudflare Access does not replace the required
-`WEBHOOK_TOKEN` for Setup Manager webhooks.
+Cloudflare Access protects people viewing the dashboard; `WEBHOOK_TOKEN`
+protects the webhook. You need both. One doesn't replace the other.
 
 ## Dashboard Views
 
@@ -78,8 +103,11 @@ created for your deployment and push the change so Cloudflare rebuilds it. See
 ```bash
 npm install
 npm run sync
+cp .dev.vars.example .dev.vars   # includes ALLOW_UNAUTHENTICATED_DASHBOARD=true for local dev only
 npm run dev
 ```
+
+Never set `ALLOW_UNAUTHENTICATED_DASHBOARD` on a deployed Worker.
 
 ## Documentation
 
