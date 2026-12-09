@@ -6,7 +6,7 @@ the Cloudflare Deploy Button.
 Setup Manager HUD has two separate security layers:
 
 - `WEBHOOK_TOKEN` is required. Setup Manager uses it when posting webhook events.
-- Cloudflare Access is optional. It protects people viewing the dashboard.
+- Cloudflare Access is required. It protects people viewing the dashboard.
 
 Cloudflare Access does not replace `WEBHOOK_TOKEN`.
 
@@ -59,7 +59,28 @@ After Cloudflare finishes deploying, save these values:
 Use the Worker URL Cloudflare gives you. Your Worker name may not be
 `setupmanagerhud`.
 
-## 4. Check Health
+## 4. Configure Cloudflare Access
+
+Cloudflare Access is required to protect the dashboard, API, and WebSocket
+routes. The Worker fails closed: if `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN`
+is unset, dashboard routes return 503.
+
+Setup Manager devices post to `/webhook`, and that route must bypass Access and
+use `WEBHOOK_TOKEN` instead.
+
+See [Security](security.md#cloudflare-access-required-dashboard-authentication)
+for the complete Cloudflare Access setup steps, including:
+
+1. Enabling Zero Trust and choosing a login method (One-time PIN, Google, Microsoft, Okta, etc.)
+2. Creating the Access application for your dashboard
+3. Creating an Allow policy for authorized users
+4. Creating a Bypass policy for `/webhook` (positioned above the Allow policy)
+5. Finding the AUD tag and team domain
+6. Adding `CF_ACCESS_AUD` and `CF_ACCESS_TEAM_DOMAIN` to `wrangler.toml` and redeploying
+
+After Access is configured and redeployed, the dashboard will require login.
+
+## 5. Check Health
 
 Open the health endpoint in a browser or run:
 
@@ -76,7 +97,7 @@ Healthy storage looks like this:
 If D1 or Durable Objects are not connected, see
 [Troubleshooting](troubleshooting.md#dashboard-shows-a-storage-warning).
 
-## 5. Configure Setup Manager
+## 6. Configure Setup Manager
 
 Add the webhook URL and token to each webhook in your Setup Manager
 configuration plist:
@@ -104,7 +125,7 @@ configuration plist:
 The `token` value must exactly match the `WEBHOOK_TOKEN` value saved in
 Cloudflare.
 
-## 6. Send A Test Event
+## 7. Send A Test Event
 
 Before relying on live Setup Manager enrollments, send one test event:
 
@@ -189,7 +210,7 @@ WEBHOOK_TOKEN=your-token-here \
 scripts/send-test-events.sh
 ```
 
-## 7. Manage Test Enrollments
+## 8. Manage Test Enrollments
 
 The dashboard has two record views:
 
@@ -203,14 +224,3 @@ history and can be enabled again from the Disabled view.
 
 Disabled rows are hidden from the Active record list. Aggregate dashboard
 totals may still include stored history.
-
-## 8. Optional: Protect Dashboard Viewing
-
-The dashboard can be public or protected with Cloudflare Access.
-
-Cloudflare Access protects humans opening the dashboard, API, and WebSocket.
-Setup Manager devices still post to `/webhook`, and that route must continue to
-use `WEBHOOK_TOKEN`.
-
-See [Security](security.md#cloudflare-access-optional-dashboard-authentication)
-for the Cloudflare Access setup steps.

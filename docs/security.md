@@ -98,12 +98,12 @@ both forms for easier manual testing.
 
 ---
 
-## Cloudflare Access (Optional Dashboard Authentication)
+## Cloudflare Access (Required Dashboard Authentication)
 
-Cloudflare Access is optional. Enable it when you want only authorized users to view enrollment data in the dashboard. It sits at Cloudflare's edge - before dashboard requests reach your Worker.
+Cloudflare Access is required. It ensures only authorized users can view enrollment data in the dashboard. It sits at Cloudflare's edge - before dashboard requests reach your Worker. The Worker fails closed: if `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN` is unset, dashboard routes return 503.
 
 ```
-User -> Cloudflare Access (optional login gate) -> Dashboard (Worker)
+User -> Cloudflare Access (login gate) -> Dashboard (Worker)
 Device -> POST /webhook (bypasses Access) -> Worker -> D1
 ```
 
@@ -128,11 +128,11 @@ Device -> POST /webhook (bypasses Access) -> Worker -> D1
    - Path: `/webhook`
    - **Position this ABOVE the Allow policy**
 
-### Optional: Verify Cloudflare Access JWTs in the Worker
+### Verify Cloudflare Access JWTs in the Worker
 
-If you enable Cloudflare Access, it protects the dashboard at the edge. JWT validation adds a second optional check inside the Worker: dashboard, API, and WebSocket requests must include a valid Cloudflare Access token before the Worker serves data. If the token is missing or invalid, the Worker returns `403` and keeps the normal security headers, including CSP and HSTS.
+Cloudflare Access protects the dashboard at the edge. The Worker adds a second layer: JWT validation inside the Worker itself. Dashboard, API, and WebSocket requests must include a valid Cloudflare Access token before the Worker serves data. If `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN` is unset, the Worker fails closed: dashboard routes return 503. If the token is missing or invalid, the Worker returns `403` and keeps the normal security headers, including CSP and HSTS.
 
-This is useful for production because it makes the Worker reject dashboard traffic that did not come through your Access application. It does **not** apply to `/webhook`; that route must bypass Access so Setup Manager devices can post events, and it is protected separately by `WEBHOOK_TOKEN`.
+This defense-in-depth approach makes the Worker reject dashboard traffic that did not come through your Access application. It does **not** apply to `/webhook`; that route must bypass Access so Setup Manager devices can post events, and it is protected separately by `WEBHOOK_TOKEN`.
 
 #### Find the Access values
 
@@ -195,7 +195,7 @@ git push
 
 ### Route Summary
 
-When optional Cloudflare Access is enabled:
+Cloudflare Access authentication:
 
 | Route | Authentication | Who |
 |-------|---------------|-----|
@@ -204,7 +204,7 @@ When optional Cloudflare Access is enabled:
 | `/api/*` | Cloudflare Access | Authorized users only |
 | `/webhook` | Bypassed by Access, protected by `WEBHOOK_TOKEN` | Setup Manager devices only |
 
-Without Cloudflare Access, the dashboard routes are public to anyone who knows the Worker URL. `/webhook` still requires `WEBHOOK_TOKEN` either way.
+If `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN` is unset, dashboard routes return 503. `/webhook` always requires `WEBHOOK_TOKEN`.
 
 ---
 

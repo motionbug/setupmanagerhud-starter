@@ -3,6 +3,111 @@
 This guide is for Mac admins who deployed Setup Manager HUD with the Cloudflare
 Deploy Button.
 
+---
+
+## Upgrading to 2.0.0
+
+**This is a breaking change.** Core package 2.0.0 requires Cloudflare Access configuration. The Worker now fails closed: if `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN` is unset, dashboard routes (`/`, `/api/*`, `/ws`) return 503. The `/webhook` endpoint is unchanged and still requires `WEBHOOK_TOKEN`.
+
+### Breaking Changes
+
+- **Cloudflare Access is now required** (was optional in 1.x)
+- Worker fails closed: missing Access configuration returns 503 on dashboard routes
+- Webhook 8 KB limit now enforced on chunked bodies with no Content-Length
+- Node.js minimum is now 22 (was 20)
+
+### Before You Upgrade
+
+1. **Create a Cloudflare Access application** for your dashboard if you have not already
+2. **Find your Access values:**
+   - Application Audience (AUD) Tag: Zero Trust -> Access -> Applications -> Your App
+   - Team Domain: Your Zero Trust URL (e.g., `your-team.cloudflareaccess.com`)
+3. **Verify the bypass policy** for `/webhook` exists and is positioned above the Allow policy
+
+See [Security - Cloudflare Access](security.md#cloudflare-access-required-dashboard-authentication) for the complete Access setup guide.
+
+### Upgrade Steps
+
+1. **Clone or pull your dashboard repository:**
+   ```bash
+   git clone https://github.com/YOUR-ORG/YOUR-DASHBOARD-REPO.git
+   cd YOUR-DASHBOARD-REPO
+   git pull
+   ```
+
+2. **Update Node.js to 22 or newer:**
+   ```bash
+   node --version  # Should be v22 or newer
+   nvm install 22  # If using nvm
+   nvm use 22
+   ```
+
+3. **Install the new package:**
+   ```bash
+   npm install @motionbug/setupmanagerhud-core@2.0.0
+   npm run build
+   ```
+
+4. **Add Access configuration to `wrangler.toml`:**
+   ```toml
+   [vars]
+   CF_ACCESS_AUD = "paste-your-audience-tag-here"
+   CF_ACCESS_TEAM_DOMAIN = "your-team.cloudflareaccess.com"
+   ```
+
+5. **Commit and deploy:**
+   ```bash
+   git add package.json package-lock.json wrangler.toml
+   git commit -m "Upgrade to Setup Manager HUD core 2.0.0"
+   git push
+   ```
+
+   If using Wrangler directly instead of Git deployment:
+   ```bash
+   npm run deploy
+   ```
+
+6. **Verify the dashboard prompts for login:**
+   - Open your dashboard URL in a private/incognito window
+   - You should see a Cloudflare Access login prompt
+   - After login, the dashboard should load normally
+
+7. **Verify `/webhook` still accepts events:**
+   ```bash
+   curl -X POST https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/webhook \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer YOUR_WEBHOOK_TOKEN" \
+     -d '{"name":"Started","event":"com.jamf.setupmanager.started","timestamp":"2025-01-01T00:00:00Z","started":"2025-01-01T00:00:00Z","modelName":"Test","modelIdentifier":"Test1,1","macOSBuild":"24A335","macOSVersion":"15.0","serialNumber":"TEST001","setupManagerVersion":"2.0.0"}'
+   ```
+   
+   Should return: `{"success":true}`
+
+### Local Development
+
+For local development only, add to `.dev.vars`:
+
+```
+ALLOW_UNAUTHENTICATED_DASHBOARD=true
+```
+
+**Never set this in production.** This opt-out bypasses the Access requirement for `npm run dev` only.
+
+### Rollback
+
+If you need to rollback to 1.x:
+
+```bash
+npm install @motionbug/setupmanagerhud-core@^1.2.5
+npm run build
+git add package.json package-lock.json
+git commit -m "Rollback to core 1.2.5"
+git push
+```
+
+You can remove the `CF_ACCESS_AUD` and `CF_ACCESS_TEAM_DOMAIN` lines from `wrangler.toml` if you rollback, but you do not have to — 1.x ignores them when set.
+
+---
+
 When the dashboard shows an update is available, the dashboard cannot update
 itself. It is a Cloudflare Worker built from a Git repository. To upgrade it,
 you update that repository, push the change to GitHub, and Cloudflare builds a

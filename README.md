@@ -56,8 +56,10 @@ Add the webhook URL and token to your Setup Manager configuration plist. See
 [Getting Started](docs/getting-started.md) for the full setup flow and
 [Security](docs/security.md) for the complete plist example.
 
-Cloudflare Access is optional. It protects people viewing the dashboard, but it
-does not replace the required `WEBHOOK_TOKEN` for Setup Manager webhooks.
+Cloudflare Access is required to protect people viewing the dashboard. The
+Worker fails closed: if `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN` is unset,
+dashboard routes return 503. Cloudflare Access does not replace the required
+`WEBHOOK_TOKEN` for Setup Manager webhooks.
 
 ## Dashboard Views
 
