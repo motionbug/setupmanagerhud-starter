@@ -310,11 +310,11 @@ or migration is missing from the deployed Worker configuration.
 
 ---
 
-### Dashboard accessible without login (unprotected)
+### Dashboard returns 503 "Dashboard access is not configured"
 
-**Problem:** Dashboard loads without prompting for Cloudflare Access login.
+**Problem:** Dashboard returns 503 with message "Dashboard access is not configured. Set CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN."
 
-**Cause:** Cloudflare Access is optional. If you expected a login prompt, the Access application is not configured, or `CF_ACCESS_*` variables are not set for Worker-side JWT validation.
+**Cause:** The Worker fails closed when `CF_ACCESS_AUD` or `CF_ACCESS_TEAM_DOMAIN` is unset. This is required production behavior.
 
 **Solution:**
 
@@ -322,16 +322,21 @@ or migration is missing from the deployed Worker configuration.
    - Zero Trust dashboard -> Access -> Applications
    - Should see your application listed
 
-2. Verify `wrangler.toml` has both variables set (not empty):
+2. Set both variables in `wrangler.toml`:
    ```toml
    [vars]
-   CF_ACCESS_AUD = "..."  # Not empty
-   CF_ACCESS_TEAM_DOMAIN = "..."  # Not empty
+   CF_ACCESS_AUD = "your-audience-tag"
+   CF_ACCESS_TEAM_DOMAIN = "your-team.cloudflareaccess.com"
    ```
 
-3. Redeploy if variables were missing
+3. Redeploy after setting the variables:
+   ```bash
+   npm run deploy
+   ```
 
-See [Security - Cloudflare Access](security.md#cloudflare-access-optional-dashboard-authentication) for complete setup.
+See [Security - Cloudflare Access](security.md#cloudflare-access-required-dashboard-authentication) for complete setup.
+
+**Local development opt-out:** For local dev only, set `ALLOW_UNAUTHENTICATED_DASHBOARD=true` in `.dev.vars`. Never set this in production.
 
 ---
 

@@ -139,8 +139,8 @@ Non-sensitive configuration stored in `wrangler.toml`.
 
 | Variable | Purpose | Default |
 |----------|---------|---------|
-| `CF_ACCESS_AUD` | Cloudflare Access audience tag | (not set) |
-| `CF_ACCESS_TEAM_DOMAIN` | Cloudflare Access team domain | (not set) |
+| `CF_ACCESS_AUD` | Cloudflare Access audience tag | (required) |
+| `CF_ACCESS_TEAM_DOMAIN` | Cloudflare Access team domain | (required) |
 | `APP_TITLE` | Custom dashboard title | `Setup Manager HUD` |
 | `LOGO_URL` | Custom logo URL | (not set) |
 
@@ -151,9 +151,9 @@ CF_ACCESS_TEAM_DOMAIN = "your-team.cloudflareaccess.com"
 ```
 
 > [!IMPORTANT]
-> If `CF_ACCESS_AUD` and `CF_ACCESS_TEAM_DOMAIN` are not set, the Worker skips JWT validation. The dashboard works but doesn't verify that requests came through Cloudflare Access.
+> `CF_ACCESS_AUD` and `CF_ACCESS_TEAM_DOMAIN` are required. If either is not set, the Worker fails closed: dashboard routes (`/`, `/api/*`, `/ws`) return 503. Only `/webhook` remains accessible (protected by `WEBHOOK_TOKEN`).
 
-Set these only after creating a Cloudflare Access application for the dashboard. See [Security - Optional: Verify Cloudflare Access JWTs](security.md#optional-verify-cloudflare-access-jwts-in-the-worker) for why this is recommended, where to find the values, and how to redeploy from a local clone or GitHub Actions.
+Set these after creating a Cloudflare Access application for the dashboard. See [Security - Cloudflare Access](security.md#cloudflare-access-required-dashboard-authentication) for where to find the values and how to redeploy from a local clone or GitHub Actions.
 
 ### Local Development (.dev.vars)
 
@@ -161,9 +161,16 @@ For local development with `npm run dev`, create a `.dev.vars` file:
 
 ```
 WEBHOOK_TOKEN=local-test-token
+
+# Local development only: bypass Cloudflare Access authentication requirement.
+# NEVER set this to true in production.
+ALLOW_UNAUTHENTICATED_DASHBOARD=true
 ```
 
 See `.dev.vars.example` for a template. This file is gitignored.
+
+> [!WARNING]
+> `ALLOW_UNAUTHENTICATED_DASHBOARD=true` is for local development only. Never set this in production. The Worker requires `CF_ACCESS_AUD` and `CF_ACCESS_TEAM_DOMAIN` in production.
 
 ---
 

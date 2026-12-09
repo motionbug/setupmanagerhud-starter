@@ -1,1 +1,6 @@
 WEBHOOK_TOKEN=
+
+# Local development only: bypass Cloudflare Access authentication requirement.
+# NEVER set this to true in production. The Worker requires CF_ACCESS_AUD and
+# CF_ACCESS_TEAM_DOMAIN in production; this opt-out is for local dev only.
+ALLOW_UNAUTHENTICATED_DASHBOARD=true
